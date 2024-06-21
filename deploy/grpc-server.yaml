@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-grpc-server
+  namespace: orders
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orders-grpc-server
+  template:
+    metadata:
+      labels:
+        app: orders-grpc-server
+    spec:
+      containers:
+        - name: server
+          image: ghcr.io/ravichandra-eluri/grpc-gateway-patterns:latest
+          command: ["/server"]
+          args:
+            - --addr=:9090
+            - --jwt-secret=$(JWT_SECRET)
+          ports:
+            - containerPort: 9090
+              name: grpc
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: orders-secrets
+                  key: jwt-secret
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-grpc-server
+  namespace: orders
+spec:
+  selector:
+    app: orders-grpc-server
+  ports:
+    - port: 9090
+      targetPort: 9090
+      name: grpc
